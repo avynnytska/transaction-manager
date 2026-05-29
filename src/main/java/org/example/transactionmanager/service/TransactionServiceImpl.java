@@ -4,16 +4,19 @@ import lombok.RequiredArgsConstructor;
 import org.example.transactionmanager.api.dto.CreateTransactionRequest;
 import org.example.transactionmanager.api.dto.CreateTransactionPartRequest;
 import org.example.transactionmanager.api.dto.TransactionResponse;
+import org.example.transactionmanager.api.exception.InvalidStateTransitionException;
 import org.example.transactionmanager.api.exception.InvalidTransactionTotalsException;
 import org.example.transactionmanager.api.exception.TransactionNotFoundException;
 import org.example.transactionmanager.api.mapper.TransactionMapper;
 import org.example.transactionmanager.domain.Transaction;
 import org.example.transactionmanager.domain.TransactionPart;
+import org.example.transactionmanager.domain.TransactionStatus;
 import org.example.transactionmanager.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
@@ -40,13 +43,15 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    @Transactional
     public TransactionResponse approve(UUID id) {
-        throw new UnsupportedOperationException("Transaction approval is not implemented yet");
+        return transitionStatus(id, TransactionStatus.APPROVED);
     }
 
     @Override
+    @Transactional
     public TransactionResponse decline(UUID id) {
-        throw new UnsupportedOperationException("Transaction decline is not implemented yet");
+        return transitionStatus(id, TransactionStatus.DECLINED);
     }
 
     @Override
@@ -55,6 +60,30 @@ public class TransactionServiceImpl implements TransactionService {
         return transactionRepository.findWithPartsById(id)
                 .map(transactionMapper::toResponse)
                 .orElseThrow(() -> new TransactionNotFoundException(id));
+    }
+
+    private TransactionResponse transitionStatus(UUID id, TransactionStatus newStatus) {
+        int updatedRows = transactionRepository.updateStatus(
+                id,
+                TransactionStatus.PENDING,
+                newStatus,
+                Instant.now()
+        );
+
+        if (updatedRows == 0) {
+            handleFailedTransition(id);
+        }
+
+        return getById(id);
+    }
+
+    private void handleFailedTransition(UUID id) {
+        Transaction transaction = transactionRepository.findById(id)
+                .orElseThrow(() -> new TransactionNotFoundException(id));
+
+        throw new InvalidStateTransitionException(
+                "Transaction is already %s".formatted(transaction.getStatus())
+        );
     }
 
     private void validateTotals(CreateTransactionRequest request) {

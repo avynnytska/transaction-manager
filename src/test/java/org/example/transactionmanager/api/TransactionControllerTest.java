@@ -63,6 +63,61 @@ class TransactionControllerTest {
     }
 
     @Test
+    void approveTransactionReturnsApprovedTransaction() throws Exception {
+        String id = createTransactionAndReturnId();
+
+        mockMvc.perform(post("/transactions/{id}/approve", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.parts", hasSize(2)));
+    }
+
+    @Test
+    void declineTransactionReturnsDeclinedTransaction() throws Exception {
+        String id = createTransactionAndReturnId();
+
+        mockMvc.perform(post("/transactions/{id}/decline", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.status").value("DECLINED"))
+                .andExpect(jsonPath("$.parts", hasSize(2)));
+    }
+
+    @Test
+    void approveTransactionReturnsConflictWhenTransactionIsAlreadyDeclined() throws Exception {
+        String id = createTransactionAndReturnId();
+
+        mockMvc.perform(post("/transactions/{id}/decline", id))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/transactions/{id}/approve", id))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE_TRANSITION"))
+                .andExpect(jsonPath("$.message").value("Transaction is already DECLINED"));
+    }
+
+    @Test
+    void declineTransactionReturnsConflictWhenTransactionIsAlreadyApproved() throws Exception {
+        String id = createTransactionAndReturnId();
+
+        mockMvc.perform(post("/transactions/{id}/approve", id))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/transactions/{id}/decline", id))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_STATE_TRANSITION"))
+                .andExpect(jsonPath("$.message").value("Transaction is already APPROVED"));
+    }
+
+    @Test
+    void approveTransactionReturnsNotFoundForUnknownId() throws Exception {
+        mockMvc.perform(post("/transactions/{id}/approve", "8d604eda-2023-41f5-be0e-779f49dd1fe6"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TRANSACTION_NOT_FOUND"));
+    }
+
+    @Test
     void createTransactionRejectsMismatchedSaleAmountTotals() throws Exception {
         mockMvc.perform(post("/transactions")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -116,5 +171,15 @@ class TransactionControllerTest {
                           ]
                         }
                         """);
+    }
+
+    private String createTransactionAndReturnId() throws Exception {
+        String response = mockMvc.perform(createTransaction())
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        return response.replaceFirst("^\\{\"id\":\"([^\"]+)\".*", "$1");
     }
 }
