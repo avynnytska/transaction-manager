@@ -1,5 +1,9 @@
 package org.example.transactionmanager.api;
 
+import org.example.transactionmanager.outbox.OutboxEventRepository;
+import org.example.transactionmanager.outbox.type.OutboxAggregateType;
+import org.example.transactionmanager.outbox.type.OutboxEventStatus;
+import org.example.transactionmanager.outbox.type.OutboxEventType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -7,6 +11,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,6 +35,9 @@ class TransactionControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private OutboxEventRepository outboxEventRepository;
 
     @Test
     void createTransactionReturnsCreatedTransaction() throws Exception {
@@ -82,6 +92,8 @@ class TransactionControllerTest {
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("APPROVED"))
                 .andExpect(jsonPath("$.parts", hasSize(2)));
+
+        assertOutboxEvent(id, OutboxEventType.TRANSACTION_APPROVED);
     }
 
     @Test
@@ -93,6 +105,8 @@ class TransactionControllerTest {
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("DECLINED"))
                 .andExpect(jsonPath("$.parts", hasSize(2)));
+
+        assertOutboxEvent(id, OutboxEventType.TRANSACTION_DECLINED);
     }
 
     @Test
@@ -192,5 +206,19 @@ class TransactionControllerTest {
                 .getContentAsString();
 
         return response.replaceFirst("^\\{\"id\":\"([^\"]+)\".*", "$1");
+    }
+
+    private void assertOutboxEvent(String transactionId, OutboxEventType eventType) {
+        assertThat(outboxEventRepository.findByAggregateId(UUID.fromString(transactionId)))
+                .singleElement()
+                .satisfies(event -> {
+                    assertThat(event.getAggregateType()).isEqualTo(OutboxAggregateType.TRANSACTION);
+                    assertThat(event.getEventType()).isEqualTo(eventType);
+                    assertThat(event.getStatus()).isEqualTo(OutboxEventStatus.PENDING);
+                    assertThat(event.getPayload()).contains(
+                            "\"transactionId\":\"" + transactionId + "\"",
+                            "\"eventType\":\"" + eventType + "\""
+                    );
+                });
     }
 }

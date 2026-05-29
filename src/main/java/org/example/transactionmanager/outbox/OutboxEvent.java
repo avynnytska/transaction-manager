@@ -9,6 +9,9 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.example.transactionmanager.outbox.type.OutboxAggregateType;
+import org.example.transactionmanager.outbox.type.OutboxEventStatus;
+import org.example.transactionmanager.outbox.type.OutboxEventType;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -20,13 +23,15 @@ import java.util.UUID;
 public class OutboxEvent {
 
     @Id
+    @Column(nullable = false, updatable = false)
     private UUID id;
 
     @Column(nullable = false)
     private UUID aggregateId;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String aggregateType;
+    private OutboxAggregateType aggregateType;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -42,10 +47,28 @@ public class OutboxEvent {
     @Column(nullable = false)
     private int attempts;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     private Instant publishedAt;
 
     private String lastError;
+
+    public static OutboxEvent createPending(
+            UUID aggregateId,
+            OutboxAggregateType aggregateType,
+            OutboxEventType eventType,
+            String payload
+    ) {
+        OutboxEvent event = new OutboxEvent();
+        event.id = UUID.randomUUID();
+        event.aggregateId = aggregateId;
+        event.aggregateType = aggregateType;
+        event.eventType = eventType;
+        event.payload = payload;
+        event.status = OutboxEventStatus.PENDING;
+        event.attempts = 0;
+        event.createdAt = Instant.now();
+        return event;
+    }
 }

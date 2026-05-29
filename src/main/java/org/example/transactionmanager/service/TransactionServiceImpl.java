@@ -11,6 +11,8 @@ import org.example.transactionmanager.api.mapper.TransactionMapper;
 import org.example.transactionmanager.domain.Transaction;
 import org.example.transactionmanager.domain.TransactionPart;
 import org.example.transactionmanager.domain.TransactionStatus;
+import org.example.transactionmanager.outbox.OutboxEventService;
+import org.example.transactionmanager.outbox.type.OutboxEventType;
 import org.example.transactionmanager.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final TransactionMapper transactionMapper;
+    private final OutboxEventService outboxEventService;
 
     @Override
     @Transactional
@@ -74,7 +77,17 @@ public class TransactionServiceImpl implements TransactionService {
             handleFailedTransition(id);
         }
 
+        outboxEventService.createTransactionStatusChangedEvent(id, toOutboxEventType(newStatus));
+
         return getById(id);
+    }
+
+    private OutboxEventType toOutboxEventType(TransactionStatus status) {
+        return switch (status) {
+            case APPROVED -> OutboxEventType.TRANSACTION_APPROVED;
+            case DECLINED -> OutboxEventType.TRANSACTION_DECLINED;
+            case PENDING -> throw new IllegalArgumentException("No outbox event type for PENDING status");
+        };
     }
 
     private void handleFailedTransition(UUID id) {

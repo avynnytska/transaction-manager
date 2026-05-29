@@ -10,6 +10,8 @@ import org.example.transactionmanager.api.mapper.TransactionMapper;
 import org.example.transactionmanager.domain.Transaction;
 import org.example.transactionmanager.domain.TransactionPart;
 import org.example.transactionmanager.domain.TransactionStatus;
+import org.example.transactionmanager.outbox.OutboxEventService;
+import org.example.transactionmanager.outbox.type.OutboxEventType;
 import org.example.transactionmanager.repository.TransactionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,6 +55,9 @@ class TransactionServiceImplTest {
 
     @Mock
     private TransactionMapper transactionMapper;
+
+    @Mock
+    private OutboxEventService outboxEventService;
 
     @InjectMocks
     private TransactionServiceImpl transactionService;
@@ -157,6 +162,10 @@ class TransactionServiceImplTest {
                 eq(TransactionStatus.APPROVED),
                 any(Instant.class)
         );
+        verify(outboxEventService).createTransactionStatusChangedEvent(
+                TRANSACTION_ID,
+                OutboxEventType.TRANSACTION_APPROVED
+        );
         verify(transactionRepository).findWithPartsById(TRANSACTION_ID);
         verify(transactionMapper).toResponse(transaction);
     }
@@ -184,6 +193,10 @@ class TransactionServiceImplTest {
                 eq(TransactionStatus.DECLINED),
                 any(Instant.class)
         );
+        verify(outboxEventService).createTransactionStatusChangedEvent(
+                TRANSACTION_ID,
+                OutboxEventType.TRANSACTION_DECLINED
+        );
         verify(transactionRepository).findWithPartsById(TRANSACTION_ID);
         verify(transactionMapper).toResponse(transaction);
     }
@@ -203,6 +216,7 @@ class TransactionServiceImplTest {
                 .hasMessage("Transaction not found: " + TRANSACTION_ID);
 
         verify(transactionRepository).findById(TRANSACTION_ID);
+        verifyNoInteractions(outboxEventService);
         verifyNoInteractions(transactionMapper);
     }
 
@@ -223,6 +237,7 @@ class TransactionServiceImplTest {
                 .hasMessage("Transaction is already APPROVED");
 
         verify(transactionRepository).findById(TRANSACTION_ID);
+        verifyNoInteractions(outboxEventService);
         verifyNoInteractions(transactionMapper);
     }
 

@@ -1,4 +1,4 @@
-package org.example.transactionmanager.outbox;
+package org.example.transactionmanager.outbox.type;
 
 public enum OutboxEventStatus {
     PENDING,

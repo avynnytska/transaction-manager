@@ -21,6 +21,7 @@ import java.util.UUID;
 public class TransactionPart {
 
     @Id
+    @Column(nullable = false, updatable = false)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

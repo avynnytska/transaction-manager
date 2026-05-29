@@ -27,6 +27,7 @@ import java.util.UUID;
 public class Transaction {
 
     @Id
+    @Column(nullable = false, updatable = false)
     private UUID id;
 
     @Enumerated(EnumType.STRING)
@@ -43,7 +44,7 @@ public class Transaction {
     @Column(nullable = false)
     private Long version;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(nullable = false)
