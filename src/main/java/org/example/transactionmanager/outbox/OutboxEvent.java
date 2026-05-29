@@ -6,12 +6,17 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "outbox_events")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OutboxEvent {
 
     @Id
@@ -43,47 +48,4 @@ public class OutboxEvent {
     private Instant publishedAt;
 
     private String lastError;
-
-    protected OutboxEvent() {
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getAggregateId() {
-        return aggregateId;
-    }
-
-    public String getAggregateType() {
-        return aggregateType;
-    }
-
-    public OutboxEventType getEventType() {
-        return eventType;
-    }
-
-    public String getPayload() {
-        return payload;
-    }
-
-    public OutboxEventStatus getStatus() {
-        return status;
-    }
-
-    public int getAttempts() {
-        return attempts;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getPublishedAt() {
-        return publishedAt;
-    }
-
-    public String getLastError() {
-        return lastError;
-    }
 }

@@ -21,6 +21,11 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "INVALID_STATE_TRANSITION", exception.getMessage());
     }
 
+    @ExceptionHandler(InvalidTransactionTotalsException.class)
+    public ResponseEntity<HttpExceptionResponse> handleInvalidTransactionTotals(InvalidTransactionTotalsException exception) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_TRANSACTION_TOTALS", exception.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<HttpExceptionResponse> handleValidationException(MethodArgumentNotValidException exception) {
         return buildResponse(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Request validation failed");

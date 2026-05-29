@@ -7,12 +7,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
 @Table(name = "transaction_parts")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TransactionPart {
 
     @Id
@@ -28,22 +33,15 @@ public class TransactionPart {
     @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal commissionAmount;
 
-    protected TransactionPart() {
+    public static TransactionPart create(BigDecimal saleAmount, BigDecimal commissionAmount) {
+        TransactionPart part = new TransactionPart();
+        part.id = UUID.randomUUID();
+        part.saleAmount = saleAmount;
+        part.commissionAmount = commissionAmount;
+        return part;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public Transaction getTransaction() {
-        return transaction;
-    }
-
-    public BigDecimal getSaleAmount() {
-        return saleAmount;
-    }
-
-    public BigDecimal getCommissionAmount() {
-        return commissionAmount;
+    void assignTo(Transaction transaction) {
+        this.transaction = transaction;
     }
 }

@@ -1,6 +1,7 @@
 package org.example.transactionmanager.api;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.example.transactionmanager.api.dto.CreateTransactionRequest;
 import org.example.transactionmanager.api.dto.TransactionResponse;
 import org.example.transactionmanager.service.TransactionService;
@@ -17,13 +18,10 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/transactions")
+@RequiredArgsConstructor
 public class TransactionController {
 
     private final TransactionService transactionService;
-
-    public TransactionController(TransactionService transactionService) {
-        this.transactionService = transactionService;
-    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
