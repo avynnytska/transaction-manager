@@ -71,4 +71,19 @@ public class OutboxEvent {
         event.createdAt = Instant.now();
         return event;
     }
+
+    public void markPublished() {
+        status = OutboxEventStatus.PUBLISHED;
+        publishedAt = Instant.now();
+        lastError = null;
+    }
+
+    public void recordFailure(String errorMessage, int maxAttempts) {
+        attempts++;
+        lastError = errorMessage;
+
+        if (attempts >= maxAttempts) {
+            status = OutboxEventStatus.FAILED;
+        }
+    }
 }
