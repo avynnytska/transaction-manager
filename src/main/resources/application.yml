@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: transaction-manager
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/transaction_manager}
+    username: ${SPRING_DATASOURCE_USERNAME:transaction_manager}
+    password: ${SPRING_DATASOURCE_PASSWORD:transaction_manager}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
