@@ -1,4 +1,5 @@
 package org.example.transactionmanager.api;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -7,14 +8,23 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class TransactionControllerTest {
+
+    private static final String TRANSACTIONS_PATH = "/transactions";
+    private static final String TRANSACTION_BY_ID_PATH = TRANSACTIONS_PATH + "/{id}";
+    private static final String APPROVE_TRANSACTION_PATH = TRANSACTION_BY_ID_PATH + "/approve";
+    private static final String DECLINE_TRANSACTION_PATH = TRANSACTION_BY_ID_PATH + "/decline";
+    private static final String UNKNOWN_TRANSACTION_ID = "8d604eda-2023-41f5-be0e-779f49dd1fe6";
+    private static final String LOCATION_HEADER_PREFIX = TRANSACTIONS_PATH + "/";
 
     @Autowired
     private MockMvc mockMvc;
@@ -23,6 +33,7 @@ class TransactionControllerTest {
     void createTransactionReturnsCreatedTransaction() throws Exception {
         mockMvc.perform(createTransaction())
                 .andExpect(status().isCreated())
+                .andExpect(header().string("Location", startsWith(LOCATION_HEADER_PREFIX)))
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.saleAmount").value(100.00))
@@ -46,7 +57,7 @@ class TransactionControllerTest {
 
         String id = response.replaceFirst("^\\{\"id\":\"([^\"]+)\".*", "$1");
 
-        mockMvc.perform(get("/transactions/{id}", id))
+        mockMvc.perform(get(TRANSACTION_BY_ID_PATH, id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("PENDING"))
@@ -57,7 +68,7 @@ class TransactionControllerTest {
 
     @Test
     void getTransactionReturnsNotFoundForUnknownId() throws Exception {
-        mockMvc.perform(get("/transactions/{id}", "8d604eda-2023-41f5-be0e-779f49dd1fe6"))
+        mockMvc.perform(get(TRANSACTION_BY_ID_PATH, UNKNOWN_TRANSACTION_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TRANSACTION_NOT_FOUND"));
     }
@@ -66,7 +77,7 @@ class TransactionControllerTest {
     void approveTransactionReturnsApprovedTransaction() throws Exception {
         String id = createTransactionAndReturnId();
 
-        mockMvc.perform(post("/transactions/{id}/approve", id))
+        mockMvc.perform(post(APPROVE_TRANSACTION_PATH, id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("APPROVED"))
@@ -77,7 +88,7 @@ class TransactionControllerTest {
     void declineTransactionReturnsDeclinedTransaction() throws Exception {
         String id = createTransactionAndReturnId();
 
-        mockMvc.perform(post("/transactions/{id}/decline", id))
+        mockMvc.perform(post(DECLINE_TRANSACTION_PATH, id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("DECLINED"))
@@ -88,10 +99,10 @@ class TransactionControllerTest {
     void approveTransactionReturnsConflictWhenTransactionIsAlreadyDeclined() throws Exception {
         String id = createTransactionAndReturnId();
 
-        mockMvc.perform(post("/transactions/{id}/decline", id))
+        mockMvc.perform(post(DECLINE_TRANSACTION_PATH, id))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/transactions/{id}/approve", id))
+        mockMvc.perform(post(APPROVE_TRANSACTION_PATH, id))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE_TRANSITION"))
                 .andExpect(jsonPath("$.message").value("Transaction is already DECLINED"));
@@ -101,10 +112,10 @@ class TransactionControllerTest {
     void declineTransactionReturnsConflictWhenTransactionIsAlreadyApproved() throws Exception {
         String id = createTransactionAndReturnId();
 
-        mockMvc.perform(post("/transactions/{id}/approve", id))
+        mockMvc.perform(post(APPROVE_TRANSACTION_PATH, id))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/transactions/{id}/decline", id))
+        mockMvc.perform(post(DECLINE_TRANSACTION_PATH, id))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE_TRANSITION"))
                 .andExpect(jsonPath("$.message").value("Transaction is already APPROVED"));
@@ -112,14 +123,14 @@ class TransactionControllerTest {
 
     @Test
     void approveTransactionReturnsNotFoundForUnknownId() throws Exception {
-        mockMvc.perform(post("/transactions/{id}/approve", "8d604eda-2023-41f5-be0e-779f49dd1fe6"))
+        mockMvc.perform(post(APPROVE_TRANSACTION_PATH, UNKNOWN_TRANSACTION_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TRANSACTION_NOT_FOUND"));
     }
 
     @Test
     void createTransactionRejectsMismatchedSaleAmountTotals() throws Exception {
-        mockMvc.perform(post("/transactions")
+        mockMvc.perform(post(TRANSACTIONS_PATH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -139,7 +150,7 @@ class TransactionControllerTest {
 
     @Test
     void createTransactionRejectsEmptyParts() throws Exception {
-        mockMvc.perform(post("/transactions")
+        mockMvc.perform(post(TRANSACTIONS_PATH)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -153,7 +164,7 @@ class TransactionControllerTest {
     }
 
     private org.springframework.test.web.servlet.RequestBuilder createTransaction() {
-        return post("/transactions")
+        return post(TRANSACTIONS_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
