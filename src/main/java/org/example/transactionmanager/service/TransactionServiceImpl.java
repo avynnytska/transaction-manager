@@ -5,6 +5,7 @@ import org.example.transactionmanager.api.dto.CreateTransactionRequest;
 import org.example.transactionmanager.api.dto.CreateTransactionPartRequest;
 import org.example.transactionmanager.api.dto.TransactionResponse;
 import org.example.transactionmanager.api.exception.InvalidTransactionTotalsException;
+import org.example.transactionmanager.api.exception.TransactionNotFoundException;
 import org.example.transactionmanager.api.mapper.TransactionMapper;
 import org.example.transactionmanager.domain.Transaction;
 import org.example.transactionmanager.domain.TransactionPart;
@@ -49,8 +50,11 @@ public class TransactionServiceImpl implements TransactionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TransactionResponse getById(UUID id) {
-        throw new UnsupportedOperationException("Transaction lookup is not implemented yet");
+        return transactionRepository.findWithPartsById(id)
+                .map(transactionMapper::toResponse)
+                .orElseThrow(() -> new TransactionNotFoundException(id));
     }
 
     private void validateTotals(CreateTransactionRequest request) {

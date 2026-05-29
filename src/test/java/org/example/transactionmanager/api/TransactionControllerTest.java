@@ -1,0 +1,120 @@
+package org.example.transactionmanager.api;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class TransactionControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void createTransactionReturnsCreatedTransaction() throws Exception {
+        mockMvc.perform(createTransaction())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.saleAmount").value(100.00))
+                .andExpect(jsonPath("$.commissionAmount").value(10.00))
+                .andExpect(jsonPath("$.parts", hasSize(2)))
+                .andExpect(jsonPath("$.parts[0].id").isNotEmpty())
+                .andExpect(jsonPath("$.parts[0].saleAmount").value(60.00))
+                .andExpect(jsonPath("$.parts[0].commissionAmount").value(6.00))
+                .andExpect(jsonPath("$.parts[1].id").isNotEmpty())
+                .andExpect(jsonPath("$.parts[1].saleAmount").value(40.00))
+                .andExpect(jsonPath("$.parts[1].commissionAmount").value(4.00));
+    }
+
+    @Test
+    void getTransactionReturnsCreatedTransaction() throws Exception {
+        String response = mockMvc.perform(createTransaction())
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String id = response.replaceFirst("^\\{\"id\":\"([^\"]+)\".*", "$1");
+
+        mockMvc.perform(get("/transactions/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.saleAmount").value(100.00))
+                .andExpect(jsonPath("$.commissionAmount").value(10.00))
+                .andExpect(jsonPath("$.parts", hasSize(2)));
+    }
+
+    @Test
+    void getTransactionReturnsNotFoundForUnknownId() throws Exception {
+        mockMvc.perform(get("/transactions/{id}", "8d604eda-2023-41f5-be0e-779f49dd1fe6"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TRANSACTION_NOT_FOUND"));
+    }
+
+    @Test
+    void createTransactionRejectsMismatchedSaleAmountTotals() throws Exception {
+        mockMvc.perform(post("/transactions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "saleAmount": 100.00,
+                                  "commissionAmount": 10.00,
+                                  "parts": [
+                                    {
+                                      "saleAmount": 50.00,
+                                      "commissionAmount": 10.00
+                                    }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_TRANSACTION_TOTALS"));
+    }
+
+    @Test
+    void createTransactionRejectsEmptyParts() throws Exception {
+        mockMvc.perform(post("/transactions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "saleAmount": 100.00,
+                                  "commissionAmount": 10.00,
+                                  "parts": []
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    private org.springframework.test.web.servlet.RequestBuilder createTransaction() {
+        return post("/transactions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "saleAmount": 100.00,
+                          "commissionAmount": 10.00,
+                          "parts": [
+                            {
+                              "saleAmount": 60.00,
+                              "commissionAmount": 6.00
+                            },
+                            {
+                              "saleAmount": 40.00,
+                              "commissionAmount": 4.00
+                            }
+                          ]
+                        }
+                        """);
+    }
+}
