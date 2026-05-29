@@ -3,9 +3,10 @@ spring:
     name: transaction-manager
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/transaction_manager}
-    username: ${SPRING_DATASOURCE_USERNAME:transaction_manager}
-    password: ${SPRING_DATASOURCE_PASSWORD:transaction_manager}
+    url: jdbc:h2:mem:transaction_manager;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
 
   jpa:
     hibernate:

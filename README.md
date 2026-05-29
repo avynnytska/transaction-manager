@@ -8,19 +8,46 @@ Small REST API for managing tracked transactions. A transaction starts as pendin
 - Spring Boot
 - Spring Web MVC
 - Spring Data JPA
-- PostgreSQL
+- H2 for the default local runtime
+- PostgreSQL optional profile
 - Flyway
 - JUnit 5
 - Testcontainers
 
 ## Running Locally
 
-Local run instructions will be completed once the database schema and Docker Compose setup are added.
-
-Expected command:
+Run the application with the default in-memory H2 database:
 
 ```bash
 ./gradlew bootRun
+```
+
+Run tests:
+
+```bash
+./gradlew test
+```
+
+The default setup uses H2 in PostgreSQL compatibility mode to keep local review simple. Flyway migrations are still applied from `src/main/resources/db/migration`.
+
+To run against PostgreSQL instead, start the database:
+
+```bash
+docker compose up -d
+```
+
+Then run the application with the `postgres` profile:
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=postgres'
+```
+
+The PostgreSQL connection is:
+
+```text
+jdbc:postgresql://localhost:5432/transaction_manager
+username: transaction_manager
+password: transaction_manager
 ```
 
 ## API
