@@ -31,11 +31,6 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Request validation failed");
     }
 
-    @ExceptionHandler(UnsupportedOperationException.class)
-    public ResponseEntity<HttpExceptionResponse> handleUnsupportedOperation(UnsupportedOperationException exception) {
-        return buildResponse(HttpStatus.NOT_IMPLEMENTED, "NOT_IMPLEMENTED", exception.getMessage());
-    }
-
     private ResponseEntity<HttpExceptionResponse> buildResponse(HttpStatus status, String code, String message) {
         return ResponseEntity
                 .status(status)
