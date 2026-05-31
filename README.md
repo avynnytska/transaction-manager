@@ -9,8 +9,7 @@ Small REST API for managing tracked transactions. A transaction starts as `PENDI
 - Spring Web MVC
 - Spring Data JPA
 - Flyway
-- H2 for the default local runtime
-- PostgreSQL optional profile
+- H2 file-based database for local runtime
 - MapStruct
 - Lombok
 - Gradle
@@ -18,7 +17,7 @@ Small REST API for managing tracked transactions. A transaction starts as `PENDI
 
 ## Running Locally
 
-Run the application with the default in-memory H2 database:
+Run the application with the default file-based H2 database:
 
 ```bash
 ./gradlew bootRun
@@ -36,27 +35,9 @@ Run the full build:
 ./gradlew build
 ```
 
-The default setup uses H2 in PostgreSQL compatibility mode to keep local review simple. Flyway migrations are still applied from `src/main/resources/db/migration`.
+The default setup uses H2 in PostgreSQL compatibility mode to keep local review simple. The database is stored under `./data`, so data survives application restarts. Delete the `./data` directory to reset the local database.
 
-To run against PostgreSQL instead, start the database:
-
-```bash
-docker compose up -d
-```
-
-Then run the application with the `postgres` profile:
-
-```bash
-./gradlew bootRun --args='--spring.profiles.active=postgres'
-```
-
-The PostgreSQL connection is:
-
-```text
-jdbc:postgresql://localhost:5432/transaction_manager
-username: transaction_manager
-password: transaction_manager
-```
+Flyway migrations are applied from `src/main/resources/db/migration`.
 
 ## API
 
@@ -185,7 +166,8 @@ Delivery semantics are at-least-once. If publishing succeeds but the application
 ## Assumptions and Trade-offs
 
 - H2 is the default runtime database to make the project easy to run without Docker.
-- PostgreSQL configuration is provided as an optional profile because it is closer to a production relational setup.
+- H2 runs in PostgreSQL compatibility mode and uses file-based storage under `./data` so local data survives restarts.
+- A production deployment should use a production-grade relational database such as PostgreSQL. The service logic is database-level and would not require a different API design, but concurrency behavior should still be verified against the production database.
 - Outbox publishing is simulated with logging. The interface boundary is in place for a real broker.
 - The outbox publisher intentionally keeps retry logic simple: fixed schedule, fixed max attempts, no exponential backoff, no dead-letter table.
 - Concurrency is handled with a database-level conditional update rather than an in-memory lock.

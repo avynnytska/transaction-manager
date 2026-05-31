@@ -2,6 +2,12 @@ spring:
   application:
     name: transaction-manager-test
 
+  datasource:
+    url: jdbc:h2:mem:transaction_manager_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
 outbox:
   publisher:
     enabled: false
